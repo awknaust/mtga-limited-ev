@@ -182,7 +182,7 @@ export function Mastery({
       <SectionHeading
         className="mt-4"
         title="Reward track"
-        subtitle="Level by level, as Wizards prints it, with what the pass column is worth as it accumulates."
+        subtitle="Level by level, with what the pass column is worth as it accumulates."
       />
       <details className="mb-0">
         <summary>All {track.levels.length} levels</summary>
