@@ -21,6 +21,7 @@
  */
 
 import { holdingRate } from "./holdings";
+import { STAR_TREK_MASTERY } from "../data/mastery/star-trek";
 import { THE_HOBBIT_MASTERY } from "../data/mastery/the-hobbit";
 import {
   MASTERY_REWARD_KINDS,
@@ -30,7 +31,7 @@ import {
   type MasteryTrack,
 } from "./types";
 
-export { THE_HOBBIT_MASTERY };
+export { STAR_TREK_MASTERY, THE_HOBBIT_MASTERY };
 
 /**
  * Every season the app can price, newest first.
@@ -42,7 +43,10 @@ export { THE_HOBBIT_MASTERY };
  * because the alternative is a hard-coded track that quietly means "whichever
  * season the last person to touch this file was playing".
  */
-export const MASTERY_TRACKS: MasteryTrack[] = [THE_HOBBIT_MASTERY];
+export const MASTERY_TRACKS: MasteryTrack[] = [
+  STAR_TREK_MASTERY,
+  THE_HOBBIT_MASTERY,
+];
 
 /** What the app opens on: the newest season. */
 export const CURRENT_MASTERY_TRACK: MasteryTrack = MASTERY_TRACKS[0];

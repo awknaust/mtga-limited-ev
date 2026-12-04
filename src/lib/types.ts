@@ -506,7 +506,9 @@ export type MasteryRewards = Partial<Record<MasteryRewardKind, number>>;
 /** One column's cell at one level: what Wizards printed, and what it is worth. */
 export type MasteryColumn = {
   /**
-   * The cell's text, verbatim from Wizards' table.
+   * The cell's text: verbatim from Wizards' table where it prints one, and
+   * otherwise ours by kind, read off the track in game. The season's module
+   * says which.
    *
    * Kept beside the parsed rewards for two reasons. It is what the reward table
    * shows, so a reader sees "Bilbo Baggins, Burglar Card Style, Orb" rather than

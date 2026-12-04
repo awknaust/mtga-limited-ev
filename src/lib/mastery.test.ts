@@ -9,12 +9,15 @@ import {
   DEFAULT_UNCOMMON_ICR_VALUE_GEMS,
   GEMS_PER_10K_GOLD,
   MASTERY_REWARD_KINDS,
+  MASTERY_TRACKS,
   PREMIER_DRAFT,
+  STAR_TREK_MASTERY,
   THE_HOBBIT_MASTERY,
   defaultConfig,
   masteryRate,
   masteryValue,
   type EventConfig,
+  type MasteryTrack,
 } from "./index";
 
 const track = THE_HOBBIT_MASTERY;
@@ -98,33 +101,199 @@ describe("the Hobbit mastery track", () => {
     expect(track.priceGems).toBe(3400);
   });
 
+});
+
+/*
+ * What Wizards' Mastery Details publish for the season, in the set's event
+ * schedule article. Every level of this track came off in-game screenshots —
+ * no table of it was in print — so these twelve figures are the only second
+ * source the transcription has, and unlike The Hobbit's they are the whole
+ * list: the track pays no kind the article leaves out, which is why the totals
+ * are compared whole rather than kind by kind.
+ */
+const STAR_TREK_FREE_TOTALS = { packs: 36, orbs: 5 };
+const STAR_TREK_PASS_TOTALS = {
+  packs: 20,
+  gems: 1200,
+  gold: 4000,
+  mythicIcr: 10,
+  draftToken: 1,
+  orbs: 31,
+  cardStyles: 25,
+  sleeves: 2,
+  avatars: 1,
+  companions: 3,
+};
+
+describe("the Star Trek mastery track", () => {
+  const trek = STAR_TREK_MASTERY;
+  const trekValue = (over: Partial<EventConfig> = {}) =>
+    masteryValue(trek, config(over));
+
+  it("sums to the totals Wizards publishes for the season, and to nothing else", () => {
+    const v = trekValue();
+    expect(v.freeTotals).toEqual(STAR_TREK_FREE_TOTALS);
+    expect(v.passTotals).toEqual(STAR_TREK_PASS_TOTALS);
+  });
+
   /*
-   * A row someone pasted the text of and forgot to parse would be worth nothing
-   * and would look perfectly fine on screen — the reward table shows `text`.
-   * This is the only thing that would catch it.
+   * "4 Star Trek packs, 4 Reality Fracture, 4 Secrets of Strixhaven, 4 Lorwyn
+   * Eclipsed, 4 Edge of Eternities". The model prices every pack alike, so the
+   * set is only in `text` — but it was read off pack art a few pixels tall,
+   * and five sets landing on four apiece is the check that the art was read
+   * right.
    */
-  it("parses every level whose text says it pays something", () => {
-    for (const lvl of track.levels) {
-      for (const column of [lvl.free, lvl.pass]) {
-        if (column.text !== "") {
-          expect(Object.keys(column.rewards).length).toBeGreaterThan(0);
-        }
-      }
+  it("pays the pass's twenty packs as four from each of five sets", () => {
+    const bySet: Record<string, number> = {};
+    for (const lvl of trek.levels) {
+      const set = /^(\w+) Booster$/.exec(lvl.pass.text)?.[1];
+      if (set) bySet[set] = (bySet[set] ?? 0) + (lvl.pass.rewards.packs ?? 0);
+    }
+    expect(bySet).toEqual({ TRK: 4, FRA: 4, SOS: 4, ECL: 4, EOE: 4 });
+  });
+
+  /*
+   * The free row as a rule rather than as rows: a booster on every even level
+   * through the cap, and an orb on 5, 15, 25, 35 and 45 — not 55 or 65, where
+   * the pattern would put the next two. The totals hold either way, so this is
+   * what keeps an orb from sliding along the row.
+   */
+  it("pays the free track a booster on the evens and an orb on five of the fives", () => {
+    for (const lvl of trek.levels) {
+      const expected =
+        lvl.level % 2 === 0 && lvl.level <= 72
+          ? { packs: 1 }
+          : [5, 15, 25, 35, 45].includes(lvl.level)
+            ? { orbs: 1 }
+            : {};
+      expect(lvl.free.rewards, `level ${lvl.level}`).toEqual(expected);
     }
   });
 
-  it("knows every reward kind the track actually uses", () => {
-    const used = new Set<string>();
-    for (const lvl of track.levels) {
-      for (const column of [lvl.free, lvl.pass]) {
-        for (const kind of Object.keys(column.rewards)) used.add(kind);
-      }
-    }
-    for (const kind of used) {
-      expect(MASTERY_REWARD_KINDS).toContain(kind);
-    }
+  it("runs to level 72 free and 80 on the pass, at the standing price", () => {
+    expect(trek.freeCap).toBe(72);
+    expect(trek.passCap).toBe(80);
+    expect(trek.priceGems).toBe(3400);
+    expect(trek.beyond).toEqual({ uncommonIcr: 1 });
+  });
+
+  /*
+   * Hand-derived, every term off the totals above:
+   *
+   *     1,200 gems                          = 1,200
+   *     1 draft token × 1,500               = 1,500
+   *     4,000 gold ÷ (20/3)                 =   600
+   *     20 packs × 22                       =   440
+   *     10 mythic ICR × 40                  =   400
+   *     31 orbs + 31 other cosmetics × 0    =     0
+   *                                           -----
+   *                                           4,140
+   */
+  it("values the pass column at the published rates", () => {
+    const v = trekValue();
+    expect(v.pass).toBeCloseTo(1200 + 1500 + 600 + 440 + 400, 9);
+    expect(v.pass).toBeCloseTo(4140, 9);
+    expect(v.certain).toBeCloseTo(1200 + 1500 + 600, 9);
+    expect(v.free).toBeCloseTo(36 * DEFAULT_PACK_VALUE_GEMS, 9);
+  });
+
+  /*
+   * The placement checks, which the totals cannot make: they survive two rows
+   * swapping places. The track is eight pages of ten levels in game, and each
+   * figure here is one page's pass row added up off its screenshot — packs at
+   * 22, mythic ICRs at 40, 1,000 gold at 150 — so a row that drifted onto
+   * another page moves two of them. Two rows swapped within a page still pass.
+   */
+  it("accumulates page by page as the track shows it", () => {
+    const v = trekValue();
+    const at = (level: number) =>
+      v.levelValues.find((l) => l.level === level)?.cumulativePassGems ?? 0;
+    const pages = [
+      2 * 22 + 40 + 150, //          1-10
+      2 * 22 + 40 + 1500 + 300, //   11-20, with the draft token
+      2 * 22 + 2 * 40 + 150, //      21-30
+      3 * 22 + 40 + 300, //          31-40
+      3 * 22 + 2 * 40 + 150, //      41-50
+      3 * 22 + 40 + 300, //          51-60
+      3 * 22 + 40 + 150 + 300, //    61-70
+      2 * 22 + 40, //                71-80
+    ];
+    let running = 0;
+    pages.forEach((page, i) => {
+      running += page;
+      expect(at((i + 1) * 10)).toBeCloseTo(running, 9);
+    });
+    expect(running).toBe(4140);
+  });
+
+  /*
+   * Worked by hand down the pass column: fifteen packs, eight mythic ICRs,
+   * three of the gold, two of the gems and the token by level 59, then the
+   * third 300 gems at 60.
+   */
+  it("breaks even at level 60, and not before", () => {
+    const v = trekValue();
+    const at = (level: number) =>
+      v.levelValues.find((l) => l.level === level)?.cumulativePassGems ?? 0;
+    expect(at(59)).toBeCloseTo(15 * 22 + 8 * 40 + 450 + 600 + 1500, 9);
+    expect(at(59)).toBeCloseTo(3200, 9);
+    expect(at(60)).toBeCloseTo(3500, 9);
+    expect(v.breakEvenLevel).toBe(60);
   });
 });
+
+describe.each(MASTERY_TRACKS.map((t): [string, MasteryTrack] => [t.name, t]))(
+  "every season's track: %s",
+  (_name, season) => {
+    it("covers every level from 1 to the pass cap, exactly once", () => {
+      expect(season.levels.map((l) => l.level)).toEqual(
+        Array.from({ length: season.passCap }, (_, i) => i + 1),
+      );
+    });
+
+    /*
+     * The caps are typed by hand beside the rows, so nothing but this holds
+     * them to the rows: the free column's last reward is at `freeCap`, and the
+     * pass column's at `passCap`.
+     */
+    it("pays its last free reward at the free cap, and its last pass reward at the pass cap", () => {
+      const lastPaying = (column: "free" | "pass") =>
+        Math.max(
+          ...season.levels
+            .filter((l) => Object.keys(l[column].rewards).length > 0)
+            .map((l) => l.level),
+        );
+      expect(lastPaying("free")).toBe(season.freeCap);
+      expect(lastPaying("pass")).toBe(season.passCap);
+    });
+
+    /*
+     * A row someone pasted the text of and forgot to parse would be worth
+     * nothing and would look perfectly fine on screen — the reward table shows
+     * `text`. This is the only thing that would catch it, and its converse
+     * catches the row that pays something the table would show as a dash.
+     */
+    it("parses every level whose text says it pays something", () => {
+      for (const lvl of season.levels) {
+        for (const column of [lvl.free, lvl.pass]) {
+          expect(Object.keys(column.rewards).length > 0).toBe(column.text !== "");
+        }
+      }
+    });
+
+    it("knows every reward kind the track actually uses", () => {
+      const used = new Set<string>();
+      for (const lvl of season.levels) {
+        for (const column of [lvl.free, lvl.pass]) {
+          for (const kind of Object.keys(column.rewards)) used.add(kind);
+        }
+      }
+      for (const kind of used) {
+        expect(MASTERY_REWARD_KINDS).toContain(kind);
+      }
+    });
+  },
+);
 
 describe("mastery reward rates", () => {
   it("prices ICRs at Arena's published duplicate protection", () => {
@@ -312,7 +481,13 @@ describe("masteryValue", () => {
     }
   });
 
-  it("prices the track the app ships with", () => {
-    expect(CURRENT_MASTERY_TRACK).toBe(THE_HOBBIT_MASTERY);
+  /*
+   * Newest first, and the app opens on the first. A finished season stays in
+   * the list: it is what an old link names, and what every figure above is
+   * pinned against.
+   */
+  it("opens on the newest season and keeps the finished ones", () => {
+    expect(CURRENT_MASTERY_TRACK).toBe(STAR_TREK_MASTERY);
+    expect(MASTERY_TRACKS).toEqual([STAR_TREK_MASTERY, THE_HOBBIT_MASTERY]);
   });
 });

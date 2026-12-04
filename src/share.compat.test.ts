@@ -37,11 +37,14 @@ import {
   DEFAULT_COLLECTOR_BOX_VALUE_GEMS,
   DEFAULT_PLAY_BOX_VALUE_GEMS,
   EMPTY_BOX_PRICES,
+  MASTERY_TRACKS,
   PRESETS,
   goldPerEvent,
   goldValueGems,
   icrValueGems,
   grossValue,
+  masteryBySlug,
+  masteryValue,
   maxPossibleWins,
   meanGamesPerEvent,
   type EventConfig,
@@ -238,6 +241,16 @@ const CORPUS: [name: string, search: string][] = [
    * spelled it out decodes to a day of best-of-three play.
    */
   ["a best-of-three day, in the old spellings", "?preset=custom&format=bo3&rounds=3&eventsPerDay=2"],
+  /*
+   * A mastery season named outright, which no link could do while there was
+   * only one. The fingerprint has no line for the season, deliberately: a link
+   * naming none follows the current one, so a line would move every entry
+   * above each time a set released. What must hold is that a link naming a
+   * season stays on it, and the test below the corpus pins these two to their
+   * tracks by value.
+   */
+  ["mastery tab on a finished season", "?tab=mastery&mastery=the-hobbit"],
+  ["mastery tab naming the season current when it was written", "?tab=mastery&mastery=star-trek"],
 ];
 
 describe("the parameter names are the contract", () => {
@@ -300,9 +313,9 @@ describe("the parameter names are the contract", () => {
       startingPlayInPoints: 29,
       maxGames: 16,
       tab: "about",
-      // The only season there is, so it cannot differ from the default and
-      // cannot appear in the link. The names list below says as much.
-      masterySlug: CURRENT_MASTERY_TRACK.slug,
+      // The oldest season, which is never the one the app opens on, so the
+      // parameter is emitted at all.
+      masterySlug: MASTERY_TRACKS[MASTERY_TRACKS.length - 1].slug,
       // Anything but the default three, so the parameter is emitted at all.
       compareSelection: [PRESETS[1].name],
       unit: "usd",
@@ -340,6 +353,7 @@ describe("the parameter names are the contract", () => {
       "goldPer10k",
       "goldPerDay",
       "invitationTokenValue",
+      "mastery",
       "maxGames",
       "maxLosses",
       "maxWins",
@@ -461,6 +475,17 @@ describe("the parameter names are the contract", () => {
       "limited-open-draft-1",
     ]);
   });
+
+  /*
+   * Newest first, and the first is what a link naming no season opens on — so
+   * a new season goes on the front and nothing already here is respelled. A
+   * slug that changed would send every link naming it to the current season
+   * instead, with no error anywhere.
+   */
+  it("keeps the mastery slugs a link names", () => {
+    expect(MASTERY_TRACKS.map((t) => t.slug)).toEqual(["star-trek", "the-hobbit"]);
+    expect(CURRENT_MASTERY_TRACK.slug).toBe("star-trek");
+  });
 });
 
 describe("the defaults are the contract", () => {
@@ -521,6 +546,33 @@ describe("the captured corpus", () => {
     expect(fingerprint(twice)).toBe(fingerprint(once));
     // And canonical form is a fixed point, so an address bar does not churn.
     expect(encodeShareState(twice)).toBe(encodeShareState(once));
+  });
+
+  /*
+   * The mastery season a link names, pinned by value because the fingerprint
+   * does not carry it. Each figure is the season's own: its length, and its
+   * pass column at the rates the link resolves to, worked by hand in
+   * `mastery.test.ts`. A slug that came to name another track — or a decoder
+   * that dropped the parameter and fell back to the current season — changes
+   * both.
+   */
+  it("keeps a link naming a mastery season on that season's track", () => {
+    const named = (search: string) => {
+      const state = decodeShareState(search);
+      const track = masteryBySlug(state.masterySlug);
+      if (!track) throw new Error(`no track for ${state.masterySlug}`);
+      return { state, track, pass: masteryValue(track, state.config).pass };
+    };
+
+    const hobbit = named("?tab=mastery&mastery=the-hobbit");
+    expect(hobbit.state.masterySlug).toBe("the-hobbit");
+    expect(hobbit.track.levels).toHaveLength(45);
+    expect(hobbit.pass).toBeCloseTo(4220, 9);
+
+    const trek = named("?tab=mastery&mastery=star-trek");
+    expect(trek.state.masterySlug).toBe("star-trek");
+    expect(trek.track.levels).toHaveLength(80);
+    expect(trek.pass).toBeCloseTo(4140, 9);
   });
 
   /*

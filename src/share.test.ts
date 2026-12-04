@@ -15,6 +15,7 @@ import {
   type ShareState,
 } from "./state";
 import {
+  CURRENT_MASTERY_TRACK,
   CUSTOM_PRESET,
   MASTERY_TRACKS,
   PRESETS,
@@ -94,16 +95,18 @@ describe("encoding only what was touched", () => {
   });
 
   /*
-   * There is one mastery season, so the picker cannot be off its default and
-   * `mastery=` cannot appear in a link yet. Both halves are asserted: the second
-   * is what will start failing the day a second season lands, which is the point
-   * — it is a reminder to add a corpus entry for the new slug, not a bug.
+   * A delta like every other parameter: the season the app opens on is left
+   * out, and any other is named. So a link that names none follows the current
+   * season as the sets turn over, and one that names a season stays on it —
+   * `share.compat.test.ts` holds the second half to a value.
    */
-  it("keeps the mastery season out of a link while there is only one", () => {
+  it("spells the mastery season only when it is not the current one", () => {
+    expect(MASTERY_TRACKS.length).toBeGreaterThan(1);
     for (const track of MASTERY_TRACKS) {
-      expect(encodeShareState(withState({ masterySlug: track.slug }))).toBe("");
+      expect(encodeShareState(withState({ masterySlug: track.slug }))).toBe(
+        track === CURRENT_MASTERY_TRACK ? "" : `mastery=${track.slug}`,
+      );
     }
-    expect(MASTERY_TRACKS).toHaveLength(1);
   });
 });
 

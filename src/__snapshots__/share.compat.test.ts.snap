@@ -336,6 +336,38 @@ display    tab=mastery unit=gems gemsPerUsd=200
 compare    Premier Draft, Quick Draft, Traditional Draft, Pick Two Draft, Sealed"
 `;
 
+exports[`the captured corpus > pins everything mastery tab naming the season current when it was written resolves to 1`] = `
+"preset     Premier Draft
+winRate    0.55 over 100 matches
+structure  {"kind":"elimination","maxWins":7,"maxLosses":3}
+entry      1500 gems / 10000 gold / none points
+draft      3 packs @ 23
+values     pack=22 mythicPack=37 cubePack=51 playIn=200 qualToken=0 inviteToken=0 playBox=29866 collBox=120116 boxMarkdown=0.15 dailyIcr=0
+gold       other=600/day over 12 games at 1/match, goldPer10k=1500
+credits    616.0 gold/event = 92.4 gems, cards = 0.0 gems
+payouts    50-1_100-1_250-2_1000-2_1400-3_1600-4_1800-5_2200-6
+bankroll   gems=3400 gold=5000 points=0 maxGames=360
+sim        runs=10000 seed=1
+display    tab=mastery unit=gems gemsPerUsd=200
+compare    Premier Draft, Quick Draft, Traditional Draft, Pick Two Draft, Sealed"
+`;
+
+exports[`the captured corpus > pins everything mastery tab on a finished season resolves to 1`] = `
+"preset     Premier Draft
+winRate    0.55 over 100 matches
+structure  {"kind":"elimination","maxWins":7,"maxLosses":3}
+entry      1500 gems / 10000 gold / none points
+draft      3 packs @ 23
+values     pack=22 mythicPack=37 cubePack=51 playIn=200 qualToken=0 inviteToken=0 playBox=29866 collBox=120116 boxMarkdown=0.15 dailyIcr=0
+gold       other=600/day over 12 games at 1/match, goldPer10k=1500
+credits    616.0 gold/event = 92.4 gems, cards = 0.0 gems
+payouts    50-1_100-1_250-2_1000-2_1400-3_1600-4_1800-5_2200-6
+bankroll   gems=3400 gold=5000 points=0 maxGames=360
+sim        runs=10000 seed=1
+display    tab=mastery unit=gems gemsPerUsd=200
+compare    Premier Draft, Quick Draft, Traditional Draft, Pick Two Draft, Sealed"
+`;
+
 exports[`the captured corpus > pins everything mastery tab resolves to 1`] = `
 "preset     Premier Draft
 winRate    0.55 over 100 matches
