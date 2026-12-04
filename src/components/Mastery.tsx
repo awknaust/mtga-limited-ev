@@ -152,7 +152,7 @@ export function Mastery({
                   {line.kind === "gold"
                     ? `${gemsEq(10000 * line.rate)} = 10,000 gold`
                     : line.rate === 0
-                      ? "nothing"
+                      ? "—"
                       : `${gemsEq1(line.rate)} each`}
                 </td>
                 <td className="text-end">{line.gems ? gemsEq(line.gems) : "—"}</td>
